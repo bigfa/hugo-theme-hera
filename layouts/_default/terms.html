@@ -1,10 +1,9 @@
 {{ define "main" }}
 <div class="articleContainer">
     <header class="hTerm--header">
-        <h2 class="hTerm--title">{{ .Title }}</h2>
+        <h1 class="hTerm--title">{{ .Title }}</h1>
     </header>
     <div class="archive--tagList">
-        {{ $data := .Data }}
         {{ range $key, $value := .Data.Terms.ByCount }}
         <span class="archive--tagItem">
             <a href="{{ $value.Page.Permalink }}">

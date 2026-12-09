@@ -1,19 +1,22 @@
 {{ define "main" }}
 <div class="template--terms articleContainer">
     <header class="hArticle--header">
-        <h2 class="hArticle--headline">{{ .Title }}</h2>
+        <h1 class="hArticle--headline">{{ .Title }}</h1>
         {{ if .Params.description }}
         <div class="hArticle--subline">
             {{ .Params.description }}
         </div>
-        {{end}}
+        {{ end }}
     </header>
     <section class="collectionCard">
-        {{ $data := .Data }}
         {{ range $key, $value := .Data.Terms.ByCount }}
         <a href="{{ $value.Page.Permalink }}" class="collectionCard--item" data-count="{{ $value.Count }}">
             {{ if $value.Page.Params.cover }}
-            <img src="{{ $value.Page.Params.cover }}" class="collectionCard--image">
+            {{- with $value.Page.Resources.Get $value.Page.Params.cover -}}
+            <img src="{{ .RelPermalink }}" alt="{{ $value.Page.Title }}" class="collectionCard--image" loading="lazy">
+            {{- else -}}
+            <img src="{{ $value.Page.Params.cover | safeURL }}" alt="{{ $value.Page.Title }}" class="collectionCard--image" loading="lazy">
+            {{- end -}}
             {{ end }}
             <div class="collectionCard--meta">
                 <div class="collectionCard--title">{{ $value.Page.Title }}</div>

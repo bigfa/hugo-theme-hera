@@ -1,4 +1,8 @@
 .hBackTop {
+    border: 0;
+    padding: 0;
+    background: transparent;
+
     .svgIcon {
         width: 17px;
         height: 17px;
@@ -32,12 +36,17 @@
     padding: 20px 0 50px;
 
     a {
-        background-color: #000;
-        color: var(--hera-color-white);
+        background-color: var(--hera-text-color);
+        color: var(--hera-background-white);
         padding: 8px 20px;
         font-size: 14px;
         border-radius: var(--hera-border-radius);
         line-height: 1.4;
+
+        &:hover {
+            background-color: var(--hera-hover-color);
+            color: var(--hera-color-white);
+        }
     }
 }
 
@@ -68,7 +77,11 @@
     width: max-content;
     padding: 3px;
 
+    button,
     span {
+        border: 0;
+        padding: 0;
+        background: transparent;
         width: 28px;
         height: 28px;
         cursor: pointer;

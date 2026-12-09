@@ -1,26 +1,37 @@
-{{ $regex := `(?i)https?:\/\/(\w+)\.douban\.com\/subject\/(\d+)` }}
-{{ $urls := findRE $regex .Destination }}
-{{ if $urls }}
-{{ $url :=index ($urls) 0 }}
-{{ $dbtype := replaceRE $regex "$1" $url }}
-{{ $dbid := replaceRE $regex "$2" $url }}
-{{ $url := printf "https://dbapi.wpista.com/%s/%s" $dbtype $dbid }}
-{{ with resources.GetRemote $url }}
-{{ $subject :=. | transform.Unmarshal }}
-{{ $number := (float $subject.douban_score) }}
+{{- $regex := `(?i)https?:\/\/(\w+)\.douban\.com\/subject\/(\d+)` -}}
+{{- $matches := findRESubmatch $regex .Destination 1 -}}
+{{- $rendered := false -}}
+{{- if $matches -}}
+    {{- $dbtype := index (index $matches 0) 1 -}}
+    {{- $dbid := index (index $matches 0) 2 -}}
+    {{- $apiBase := site.Params.dbAPIBase | default "https://dbapi.wpista.com/" -}}
+    {{- if not (strings.HasSuffix $apiBase "/") -}}
+        {{- $apiBase = printf "%s/" $apiBase -}}
+    {{- end -}}
+    {{- $url := printf "%s%s/%s" $apiBase $dbtype $dbid -}}
+    {{- with try (resources.GetRemote $url) -}}
+        {{- if not .Err -}}
+            {{- with .Value -}}
+                {{- with try (transform.Unmarshal .) -}}
+                    {{- if not .Err -}}
+                        {{- $subject := .Value -}}
+                        {{- if and $subject $subject.name -}}
+                            {{- $rendered = true -}}
+                            {{- $score := float ($subject.douban_score | default 0) -}}
+                            {{- $pct := mul $score 10 -}}
 <div class="doulist-item">
     <div class="doulist-subject">
         <div class="doulist-post">
-            <img decoding="async" referrerpolicy="no-referrer" src="{{ $subject.poster }}" alt="{{ $subject.name }}">
+            <img decoding="async" loading="lazy" referrerpolicy="no-referrer" src="{{ $subject.poster }}" alt="{{ $subject.name }}">
         </div>
         <div class="doulist-content">
             <div class="doulist-title">
-                <a href="{{ $subject.link }}" class="cute" target="_blank" rel="external nofollow"
+                <a href="{{ $subject.link }}" class="cute" target="_blank" rel="external nofollow noopener noreferrer"
                     title="{{ $subject.name }}">{{ $subject.name }}</a>
             </div>
             <div class="rating">
                 <span class="allstardark">
-                    <span class="allstarlight" style="--width: {{ mul $number 10 }}%"></span>
+                    <span class="allstarlight" style="width: {{ $pct }}%; --width: {{ $pct }}%"></span>
                 </span>
                 <span class="rating_nums">{{ $subject.douban_score }}</span>
             </div>
@@ -28,11 +39,13 @@
         </div>
     </div>
 </div>
-{{else}}
-<a href="{{ .Destination | safeURL }}" {{ with .Title}} title="{{ . }}" {{ end }}{{ if strings.HasPrefix
-    .Destination "http" }} target="_blank" rel="noopener" {{ end }}>{{ .Text | safeHTML }}</a>
-{{end}}
-{{ else }}
-<a href="{{ .Destination | safeURL }}" {{ with .Title}} title="{{ . }}" {{ end }}{{ if strings.HasPrefix
-    .Destination "http" }} target="_blank" rel="noopener" {{ end }}>{{ .Text | safeHTML }}</a>
-{{ end }}
+                        {{- end -}}
+                    {{- end -}}
+                {{- end -}}
+            {{- end -}}
+        {{- end -}}
+    {{- end -}}
+{{- end -}}
+{{- if not $rendered -}}
+<a href="{{ .Destination | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if strings.HasPrefix .Destination "http" }} target="_blank" rel="noopener noreferrer"{{ end }}>{{ .Text | safeHTML }}</a>
+{{- end -}}

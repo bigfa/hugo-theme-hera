@@ -1,0 +1,26 @@
+{{- $pages := where .Site.RegularPages "Type" "in" site.MainSections -}}
+{{- $index := slice -}}
+{{- range $pages -}}
+  {{- $cover := "" -}}
+  {{- if .Params.cover -}}
+    {{- with .Resources.Get .Params.cover -}}
+      {{- $cover = .Permalink -}}
+    {{- else -}}
+      {{- $cover = .Params.cover | absURL -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $objectID := .RelPermalink -}}
+  {{- with .File -}}{{- $objectID = .UniqueID -}}{{- end -}}
+  {{- $index = $index | append (dict
+    "objectID" $objectID
+    "title" .Title
+    "url" .Permalink
+    "uri" .RelPermalink
+    "date" (.Date.Format "2006-01-02T15:04:05Z07:00")
+    "description" (.Description | default (.Summary | plainify | truncate 160))
+    "cover" $cover
+    "tags" (.Params.tags | default (slice))
+    "categories" (.Params.categories | default (slice))
+  ) -}}
+{{- end -}}
+{{- $index | jsonify -}}

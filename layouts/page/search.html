@@ -1,120 +1,198 @@
 {{ define "main" }}
+{{- $hasAlgolia := and .Site.Params.searchAPPID .Site.Params.searchKey .Site.Params.indexName -}}
 <div class="post--list">
-    <div id="hits" class="hBlock--list"></div>
+    {{- with .Title }}
+    <h1 class="screen-reader-text">{{ . }}</h1>
+    {{- end }}
+    {{ if and $hasAlgolia (not .Site.Params.search) }}
+    <div class="search--area search--area__inline">
+        <form role="search" method="get" class="search-form" action="{{ "search/" | relLangURL }}" id="searchbox">
+            <label class="search-label">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="currentColor" fill-rule="evenodd"
+                        d="M4.092 11.06a6.95 6.95 0 1 1 13.9 0 6.95 6.95 0 0 1-13.9 0m6.95-8.05a8.05 8.05 0 1 0 5.13 14.26l3.75 3.75a.56.56 0 1 0 .79-.79l-3.73-3.73A8.05 8.05 0 0 0 11.042 3z"
+                        clip-rule="evenodd"></path>
+                </svg>
+                <input type="search" class="search-field" placeholder='{{ i18n "search.placeholder" }}' value=""
+                    name="s" autocomplete="off" id="search-input">
+            </label>
+            <input type="submit" class="search-submit" value='{{ i18n "search.submit" }}'>
+        </form>
+    </div>
+    {{ end }}
+    <div id="hits" class="hBlock--list">
+        {{- if not $hasAlgolia }}
+        <div class="hBlock--empty">{{ i18n "search.notConfigured" }}</div>
+        {{- end }}
+    </div>
     <div id="pagination"></div>
 </div>
-{{/* 本地引用 algolia 与 instantsearch 脚本（需放在 assets/js/ 下） */}}
-{{ $algolia := resources.Get "js/algoliasearch-lite.umd.js" }}
-{{ $instant := resources.Get "js/instantsearch.production.min.js" }}
+{{- if $hasAlgolia }}
+{{- $algolia := resources.Get "js/algoliasearch-lite.umd.js" -}}
+{{- $instant := resources.Get "js/instantsearch.production.min.js" -}}
+{{- if and $algolia $instant }}
 <script src="{{ $algolia.RelPermalink }}"></script>
 <script src="{{ $instant.RelPermalink }}"></script>
 <script>
-    const searchClient = algoliasearch('{{ .Site.Params.searchAPPID }}', '{{ .Site.Params.searchKey }}');
+    (function () {
+        var escapeHtml = function (value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        };
+        var sanitizeUrl = function (value) {
+            var raw = String(value == null ? '' : value).trim();
+            if (!raw) return '';
+            if (raw.startsWith('/') || raw.startsWith('./') || raw.startsWith('../')) return raw;
+            try {
+                var parsed = new URL(raw, window.location.origin);
+                if (parsed.protocol === 'http:' || parsed.protocol === 'https:') return raw;
+            } catch (e) {
+                return '';
+            }
+            return '';
+        };
 
-    const search = instantsearch({
-        indexName: '{{ .Site.Params.indexName }}',
-        searchClient,
-        insights: false
-    });
+        var appId = {{ .Site.Params.searchAPPID }};
+        var apiKey = {{ .Site.Params.searchKey }};
+        var indexName = {{ .Site.Params.indexName }};
+        var locale = {{ site.Language.Locale | default site.Language.Lang | default "en" }};
+        var emptyText = {{ i18n "search.empty" }};
 
-    // 自定义 hits（无 ais-Hits* 容器）
-    const renderHits = ({ hits, widgetParams }) => {
-        const lngString = '{{ .Site.Language }}';
-        widgetParams.container.innerHTML = (hits.map(hit => {
-            const time = new Date(hit.date);
-            const date = time.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-            const uri = hit.uri.replace("/" + lngString + "/", "/");
-            const cover = hit.cover
-                ? `<a href="${hit.url}" class="hBlock--cover"><img src="${hit.cover}" class="hBlock--coverImage" itemprop="image" /></a>`
-                : '';
-            return `<article class="hBlock--item" itemtype="http://schema.org/Article" itemscope="itemscope">
-                <h2 class="hBlock--title" itemprop="headline">
-                                <a href="${hit.url}">${instantsearch.highlight({ attribute: 'title', hit })}</a>
-                            </h2>
-                            <div class="hBlock--addon">
-                                <div class="hBlock--content">
-                                    <div class="hBlock--snippet" itemprop="about">${hit.description || ''}</div>
-                                    <div class="hBlock--meta">${date}</div>
-                                </div>
-                            ${cover}
-                            </div>
-                    </article>`;
-        }).join('')) || '<div class="hBlock--empty">Make sure all words are spelled correctly.</div>';
-    };
-    const customHits = instantsearch.connectors.connectHits(renderHits);
-
-    // 可选自定义分页（如需去掉默认结构再加）
-    const renderPagination = ({ refine, currentRefinement, nbPages, widgetParams }) => {
-        if (nbPages <= 1) { widgetParams.container.innerHTML = ''; return; }
-        const maxVisible = 5; // 最多显示 5 个数字
-        const first = 0;
-        const last = nbPages - 1;
-        let pages = [];
-        if (nbPages <= maxVisible) {
-            pages = Array.from({ length: nbPages }, (_, i) => i);
-        } else {
-            pages.push(first);
-            const remaining = maxVisible - 2; // 去掉头尾剩余可分配
-            let start = currentRefinement - Math.floor(remaining / 2);
-            let end = currentRefinement + Math.ceil(remaining / 2);
-            if (start <= first + 1) { start = 1; end = start + remaining; }
-            if (end >= last) { end = last - 1; start = end - remaining; }
-            for (let i = start; i <= end; i++) pages.push(i);
-            pages.push(last);
-        }
-        const parts = [];
-        let prev = null;
-        pages.forEach(p => {
-            if (prev !== null && p - prev > 1) parts.push('<span class="dots">…</span>');
-            parts.push(`<span class="page-numbers ${p === currentRefinement ? 'current' : ''}" data-page="${p}">${p + 1}</span>`);
-            prev = p;
+        var searchClient = algoliasearch(appId, apiKey);
+        var search = instantsearch({
+            indexName: indexName,
+            searchClient: searchClient,
+            insights: false
         });
-        widgetParams.container.innerHTML = `<nav class="nav-links nav-links__centered">${parts.join('')}</nav>`;
-        widgetParams.container.querySelectorAll('span[data-page]').forEach(btn => {
-            btn.addEventListener('click', e => {
-                refine(Number(e.currentTarget.dataset.page));
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-            });
-        });
-    };
-    const customPagination = instantsearch.connectors.connectPagination(renderPagination);
 
-    // 自定义搜索框（不使用默认 ais-SearchBox 结构）
-    const renderSearchBox = (renderOptions, isFirstRender) => {
-        const { query, refine, widgetParams } = renderOptions;
-        if (isFirstRender) {
-            // widgetParams.container.innerHTML = `
-            //     <form class="hSearch--form" role="search" novalidate>
-            //         <input type="search" id="search-input" class="hSearch--input" placeholder="输入内容后按回车搜索" autocomplete="off" />
-            //         <button type="submit" class="hSearch--submit">搜索</button>
-            //     </form>`;
-            const form = document.querySelector('.search-form');
-            const input = document.querySelector('#search-input');
-            form.addEventListener('submit', e => { e.preventDefault(); refine(input.value); });
-            // 仅在按回车时执行搜索（不实时）
-            input.addEventListener('keydown', e => {
-                if (e.key === 'Enter' && !e.isComposing) {
-                    e.preventDefault();
-                    refine(input.value);
+        var renderHits = function (renderOptions) {
+            var hits = renderOptions.hits;
+            var widgetParams = renderOptions.widgetParams;
+            if (!widgetParams.container) return;
+
+            widgetParams.container.innerHTML = (hits.map(function (hit) {
+                var time = new Date(hit.date);
+                var date = !Number.isNaN(time.getTime())
+                    ? time.toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' })
+                    : '';
+                var safeUrl = escapeHtml(sanitizeUrl(hit.url || hit.uri));
+                var safeCover = escapeHtml(sanitizeUrl(hit.cover));
+                var safeTitle = escapeHtml(hit.title || '');
+                var safeDesc = escapeHtml(hit.description || '');
+                var highlightedTitle = instantsearch.highlight({ attribute: 'title', hit: hit });
+                var cover = safeCover
+                    ? '<a href="' + safeUrl + '" class="hBlock--cover" aria-label="' + safeTitle + '"><img src="' + safeCover + '" alt="' + safeTitle + '" class="hBlock--coverImage" itemprop="image" loading="lazy" /></a>'
+                    : '';
+                return '<article class="hBlock--item" itemtype="http://schema.org/Article" itemscope="itemscope">' +
+                    '<h2 class="hBlock--title" itemprop="headline"><a href="' + safeUrl + '">' + highlightedTitle + '</a></h2>' +
+                    '<div class="hBlock--addon">' +
+                    '<div class="hBlock--content">' +
+                    '<div class="hBlock--snippet" itemprop="about">' + safeDesc + '</div>' +
+                    '<div class="hBlock--meta">' + escapeHtml(date) + '</div>' +
+                    '</div>' + cover + '</div></article>';
+            }).join('')) || '<div class="hBlock--empty">' + escapeHtml(emptyText) + '</div>';
+        };
+        var customHits = instantsearch.connectors.connectHits(renderHits);
+
+        var renderPagination = function (renderOptions) {
+            var refine = renderOptions.refine;
+            var currentRefinement = renderOptions.currentRefinement;
+            var nbPages = renderOptions.nbPages;
+            var widgetParams = renderOptions.widgetParams;
+            if (!widgetParams.container) return;
+            if (nbPages <= 1) {
+                widgetParams.container.innerHTML = '';
+                return;
+            }
+            var maxVisible = 5;
+            var first = 0;
+            var last = nbPages - 1;
+            var pages = [];
+            if (nbPages <= maxVisible) {
+                for (var i = 0; i < nbPages; i++) pages.push(i);
+            } else {
+                pages.push(first);
+                var middleCount = maxVisible - 2;
+                var start = Math.max(1, currentRefinement - Math.floor(middleCount / 2));
+                var end = Math.min(last - 1, start + middleCount - 1);
+                start = Math.max(1, end - middleCount + 1);
+                for (var j = start; j <= end; j++) pages.push(j);
+                pages.push(last);
+            }
+            var parts = [];
+            var prev = null;
+            pages.forEach(function (p) {
+                if (prev !== null && p - prev > 1) {
+                    parts.push('<span class="page-numbers dots">&hellip;</span>');
                 }
+                var isCurrent = p === currentRefinement;
+                parts.push(
+                    '<button type="button" class="page-numbers' + (isCurrent ? ' current' : '') + '"' +
+                    (isCurrent ? ' aria-current="page"' : '') +
+                    ' data-page="' + p + '">' + (p + 1) + '</button>'
+                );
+                prev = p;
             });
+            widgetParams.container.innerHTML = '<nav class="nav-links nav-links__centered">' + parts.join('') + '</nav>';
+            widgetParams.container.querySelectorAll('button[data-page]').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    refine(Number(e.currentTarget.dataset.page));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            });
+        };
+        var customPagination = instantsearch.connectors.connectPagination(renderPagination);
+
+        var renderSearchBox = function (renderOptions, isFirstRender) {
+            var query = renderOptions.query;
+            var refine = renderOptions.refine;
+            var input = document.querySelector('#search-input');
+            if (isFirstRender) {
+                var form = document.querySelector('.search-form');
+                if (form && input) {
+                    form.addEventListener('submit', function (e) {
+                        e.preventDefault();
+                        refine(input.value);
+                    });
+                    input.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter' && !e.isComposing) {
+                            e.preventDefault();
+                            refine(input.value);
+                        }
+                    });
+                }
+            }
+            if (input && input.value !== query) input.value = query;
+        };
+        var customSearchBox = instantsearch.connectors.connectSearchBox(renderSearchBox);
+
+        var searchBoxContainer = document.querySelector('#searchbox');
+        var widgets = [
+            instantsearch.widgets.configure({ hitsPerPage: 12 }),
+            customHits({ container: document.querySelector('#hits') }),
+            customPagination({ container: document.querySelector('#pagination') })
+        ];
+        if (searchBoxContainer) {
+            widgets.unshift(customSearchBox({ container: searchBoxContainer }));
         }
-        const input = document.querySelector('#search-input');
-        if (input && input.value !== query) input.value = query;
-    };
-    const customSearchBox = instantsearch.connectors.connectSearchBox(renderSearchBox);
+        search.addWidgets(widgets);
+        search.on('error', function () {
+            var hitsEl = document.querySelector('#hits');
+            if (hitsEl && !hitsEl.children.length) {
+                hitsEl.innerHTML = '<div class="hBlock--empty">' + escapeHtml(emptyText) + '</div>';
+            }
+        });
+        search.start();
 
-    search.addWidgets([
-        customSearchBox({ container: document.querySelector('#searchbox') }),
-        instantsearch.widgets.configure({ hitsPerPage: 12 }),
-        customHits({ container: document.querySelector('#hits') }),
-        customPagination({ container: document.querySelector('#pagination') })
-    ]);
-
-    search.start();
-
-    const params = new URLSearchParams(window.location.search);
-    const q = params.get("s");
-    if (q) search.helper.setQuery(q).search();
+        var params = new URLSearchParams(window.location.search);
+        var q = params.get('s');
+        if (q) search.helper.setQuery(q).search();
+    })();
 </script>
+{{- end }}
+{{- end }}
 {{ end }}

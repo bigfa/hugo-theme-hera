@@ -3,13 +3,13 @@
 <div class="post--list">
     <header class="hTerm--header">
         <div class="hTerm--content">
-            <h1 class="hTerm--title">{{.Title}}</h1>
+            <h1 class="hTerm--title">{{ .Title }}</h1>
             {{ if .Params.description }}
             <div class="hTerm--description">{{ .Params.description }}</div>
             {{ end }}
         </div>
     </header>
-    <div class="block--list">
+    <div class="hBlock--list">
         {{- $paginator := .Paginate .Data.Pages }}
         {{ range $paginator.Pages }}
         {{ if eq .Type "memo" }}
@@ -19,7 +19,7 @@
         {{ end }}
         {{ end }}
     </div>
-    <nav class="navigation ">
+    <nav class="navigation">
         <div class="nav-links">
             {{ partial "pagination.html" . }}
         </div>

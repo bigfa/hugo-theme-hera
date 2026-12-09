@@ -2,12 +2,12 @@
 
 <div class="articleContainer">
     <header class="hArticle--header">
-        <h2 class="hArticle--headline">{{ .Title }}</h2>
+        <h1 class="hArticle--headline">{{ .Title }}</h1>
         {{ if .Params.description }}
         <div class="hArticle--subline">
             {{ .Params.description }}
         </div>
-        {{end}}
+        {{ end }}
     </header>
     <div class="db--container">
     </div>

@@ -2,7 +2,7 @@
 <div class="articleContainer">
     <header class="hTerm--header">
         <div class="hTerm--content">
-            <h1 class="hTerm--title">{{.Title}}</h1>
+            <h1 class="hTerm--title">{{ .Title }}</h1>
             {{ if .Params.description }}
             <div class="hTerm--description">{{ .Params.description }}</div>
             {{ end }}
@@ -10,22 +10,32 @@
     </header>
     <div class="hCard--list">
         {{- $paginator := .Paginate .Data.Pages }}
-        {{ range $paginator.Pages }} <article class="hCard--item" data-id="{{ .File.UniqueID}}"
+        {{ range $paginator.Pages }}
+        {{- $page := . -}}
+        <article class="hCard--item"{{ with .File }} data-id="{{ .UniqueID }}"{{ end }}
             itemtype="http://schema.org/Article" itemscope="itemscope">
             {{ if .Params.cover }}
-            {{ with .Resources.Get .Params.cover }}
-            {{ with .Fill "808x484 Center" }}
-            <a href="{{ .Permalink }}" aria-label="{{ .Title }}" class="hCard--coverLink"><img src="{{ .RelPermalink }}"
-                    alt="{{ .Title }}" class="hCard--cover"></a>
-            {{ end }}
-            {{ end }}
+            {{- with .Resources.Get .Params.cover -}}
+                {{- if eq .MediaType.SubType "svg" -}}
+                <a href="{{ $page.Permalink }}" aria-label="{{ $page.Title }}" class="hCard--coverLink"><img src="{{ .RelPermalink }}"
+                        alt="{{ $page.Title }}" class="hCard--cover" loading="lazy"></a>
+                {{- else -}}
+                {{- with .Fill "808x484 Center" -}}
+                <a href="{{ $page.Permalink }}" aria-label="{{ $page.Title }}" class="hCard--coverLink"><img src="{{ .RelPermalink }}"
+                        alt="{{ $page.Title }}" class="hCard--cover" loading="lazy"></a>
+                {{- end -}}
+                {{- end -}}
+            {{- else -}}
+            <a href="{{ $page.Permalink }}" aria-label="{{ $page.Title }}" class="hCard--coverLink"><img src="{{ $page.Params.cover | safeURL }}"
+                    alt="{{ $page.Title }}" class="hCard--cover" loading="lazy"></a>
+            {{- end -}}
             {{ else if .Content }}
-            {{ $urls := findRE "<img src=\"[^\"|\\\"]*\"" .Content }} {{ if $urls }} {{ $url :=index ($urls) 0 }} {{
-                $url :=(strings.TrimPrefix "<img src=\"" $url) }}
-        {{ $url := strings.TrimRight " \"" $url }} <a href="{{ .Permalink }}" aria-label="{{ .Title }}"
-                class="hCard--coverLink"><img src="{{ $url }}" class="hCard--cover" itemprop="image"
-                alt="{{ .Title }}" /></a>
-            {{ end }}
+            {{- $matches := findRESubmatch `<img[^>]+src="([^"]+)"` .Content 1 -}}
+            {{- with $matches -}}
+                {{- $url := index (index . 0) 1 -}}
+            <a href="{{ $page.Permalink }}" aria-label="{{ $page.Title }}" class="hCard--coverLink"><img src="{{ $url | safeURL }}"
+                    class="hCard--cover" itemprop="image" alt="{{ $page.Title }}" loading="lazy" /></a>
+            {{- end -}}
             {{ end }}
             <div class="hCard--content">
                 <h2 class="hCard--title">
@@ -35,10 +45,13 @@
                 </h2>
                 <div class="hCard--snippet">{{ .Summary | plainify | truncate 60 }}</div>
                 <div class="hCard--meta">
-                    <time datetime='{{.Date.Format "2006-01-02 15:04:01" }}'>{{ .Date.Format
-                        "2006-01-02" }}</time>
+                    <time datetime='{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}'>{{ .Date.Format "2006-01-02" }}</time>
+                    {{ if .Site.Params.post_view }}
                     <span class="sep"></span>
-                    {{ printf "%d 分钟阅读" .ReadingTime }}
+                    <span class="article--views"></span>
+                    {{ end }}
+                    <span class="sep"></span>
+                    {{ T "article.readingTime" .ReadingTime }}
                 </div>
             </div>
         </article>

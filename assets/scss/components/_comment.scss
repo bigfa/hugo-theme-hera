@@ -106,6 +106,9 @@
         }
 
         .comment-reply-link {
+            border: 0;
+            padding: 0;
+            background: transparent;
             display: flex;
             align-items: center;
             cursor: pointer;
@@ -219,6 +222,46 @@
         @media screen and (max-width: 768px) {
             margin-left: 25px;
         }
+    }
+}
+
+.commentnav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 15px 0;
+
+    .cnav-item {
+        border: 0;
+        padding: 4px 8px;
+        background: transparent;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 14px;
+        color: var(--hera-text-gray);
+        cursor: pointer;
+
+        svg {
+            fill: currentColor;
+        }
+
+        &:hover:not(:disabled) {
+            color: var(--hera-hover-color);
+        }
+
+        &.disabled,
+        &:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+    }
+
+    .chartPage-verticalDivider {
+        width: 1px;
+        height: 14px;
+        background-color: var(--hera-border-color);
     }
 }
 

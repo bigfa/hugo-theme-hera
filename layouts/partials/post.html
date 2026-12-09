@@ -1,4 +1,4 @@
-<article class="hBlock--item" data-id="{{ .File.UniqueID}}" itemtype="http://schema.org/Article" itemscope="itemscope">
+<article class="hBlock--item"{{ with .File }} data-id="{{ .UniqueID }}"{{ end }} itemtype="http://schema.org/Article" itemscope="itemscope">
     <h2 class="hBlock--title">
         <a href="{{ .Permalink }}" title="{{ .Title }}">
             {{ .Title }}
@@ -25,20 +25,29 @@
                 {{ T "article.readingTime" .ReadingTime }}
             </div>
         </div>
+        {{- $page := . -}}
         {{ if .Params.cover }}
-        {{ with .Resources.Get .Params.cover }}
-        {{ with .Fill "192x192 Center" }}
-        <a href="{{ .Permalink }}" aria-label="{{ .Title }}" class="hBlock--cover"><img src="{{ .RelPermalink }}"
-                alt="{{ .Title }}" class="hBlock--coverImage"></a>
-        {{ end }}
-        {{ end }}
+        {{- with .Resources.Get .Params.cover -}}
+            {{- if eq .MediaType.SubType "svg" -}}
+            <a href="{{ $page.Permalink }}" aria-label="{{ $page.Title }}" class="hBlock--cover"><img src="{{ .RelPermalink }}"
+                    alt="{{ $page.Title }}" class="hBlock--coverImage" loading="lazy"></a>
+            {{- else -}}
+            {{- with .Fill "192x192 Center" -}}
+            <a href="{{ $page.Permalink }}" aria-label="{{ $page.Title }}" class="hBlock--cover"><img src="{{ .RelPermalink }}"
+                    alt="{{ $page.Title }}" class="hBlock--coverImage" loading="lazy"></a>
+            {{- end -}}
+            {{- end -}}
+        {{- else -}}
+        <a href="{{ $page.Permalink }}" aria-label="{{ $page.Title }}" class="hBlock--cover"><img src="{{ $page.Params.cover | safeURL }}"
+                alt="{{ $page.Title }}" class="hBlock--coverImage" loading="lazy"></a>
+        {{- end -}}
         {{ else if .Content }}
-        {{ $urls := findRE "<img src=\"[^\"|\\\"]*\"" .Content }} {{ if $urls }} {{ $url :=index ($urls) 0 }} {{ $url
-            :=(strings.TrimPrefix "<img src=\"" $url) }}
-        {{ $url := strings.TrimRight " \"" $url }} <a href="{{ .Permalink }}" aria-label="{{ .Title }}"
-            class="hBlock--cover"><img src="{{ $url }}" class="hBlock--coverImage" itemprop="image"
-            alt="{{ .Title }}" /></a>
-        {{ end }}
+        {{- $matches := findRESubmatch `<img[^>]+src="([^"]+)"` .Content 1 -}}
+        {{- with $matches -}}
+            {{- $url := index (index . 0) 1 -}}
+        <a href="{{ $page.Permalink }}" aria-label="{{ $page.Title }}" class="hBlock--cover"><img src="{{ $url | safeURL }}"
+                class="hBlock--coverImage" itemprop="image" alt="{{ $page.Title }}" loading="lazy" /></a>
+        {{- end -}}
         {{ end }}
     </div>
 </article>

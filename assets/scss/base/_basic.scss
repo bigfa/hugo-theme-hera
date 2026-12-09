@@ -20,7 +20,7 @@
     font-family: "Open Sans";
     src: url("../fonts/OpenSans-Light.woff2") format("woff2"),
         url("../fonts/OpenSans-Light.woff") format("woff");
-    font-weight: 200;
+    font-weight: 300;
     font-style: normal;
     font-display: swap;
 }
@@ -32,14 +32,6 @@
     font-weight: 500;
     font-style: normal;
     font-display: swap;
-}
-
-@font-face {
-    font-family: "mrs_saint_delafieldregular";
-    src: url("../fonts/mrssaintdelafield-regular-webfont.woff2") format("woff2"),
-        url("../fonts/mrssaintdelafield-regular-webfont.woff") format("woff");
-    font-weight: normal;
-    font-style: normal;
 }
 
 html {
@@ -54,7 +46,8 @@ body {
     -moz-font-feature-settings: "liga" on;
     color: var(--hera-text-color);
     line-height: var(--hera-line-height, 1.8);
-    word-break: break-all;
+    overflow-wrap: break-word;
+    word-break: normal;
     background-color: var(--hera-background-gray-lightest);
 
     font: {
@@ -110,8 +103,44 @@ textarea {
     color: var(--hera-text-color);
 }
 
-.u-textAligncenter {
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+    outline: 2px solid var(--hera-main-color);
+    outline-offset: 2px;
+}
+
+.u-textAligncenter,
+.u-textAlignCenter {
     text-align: center;
+}
+
+.u-hide {
+    display: none !important;
+}
+
+.u-overflowYHidden {
+    overflow-y: hidden !important;
+}
+
+.u-marginBottom30 {
+    margin-bottom: 30px;
+}
+
+.u-cursorPointer {
+    cursor: pointer;
+}
+
+.lds-ripple {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--hera-border-color);
+    border-top-color: var(--hera-main-color);
+    border-radius: 50%;
+    animation: lds-ripple-spin 0.8s linear infinite;
 }
 
 .js-contentFixed {
@@ -155,6 +184,17 @@ textarea {
     }
 }
 
+.hNotFound {
+    text-align: center;
+    padding: 40px 0;
+
+    &--desc {
+        color: var(--hera-text-gray);
+        margin: 15px 0 10px;
+        font-size: 15px;
+    }
+}
+
 .notice--wrapper {
     background-color: rgba(0, 0, 0, 0.9);
     color: #fff;
@@ -163,11 +203,15 @@ textarea {
     padding: 10px 15px;
     border-radius: 8px;
     position: fixed;
-    z-index: 1000;
+    z-index: 1200;
     top: 15px;
     left: 50%;
     transform: translateX(-50%);
     transition: 0.5s transform;
+
+    &.notice--error {
+        background-color: var(--hera-warning-color);
+    }
 }
 
 @media (max-width: 768px) {

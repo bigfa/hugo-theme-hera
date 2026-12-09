@@ -2,18 +2,18 @@
 
 <div class="articleContainer">
     <header class="hArticle--header">
-        <h2 class="hArticle--headline">{{ .Title }}</h2>
+        <h1 class="hArticle--headline">{{ .Title }}</h1>
         {{ if .Params.description }}
         <div class="hArticle--subline">
             {{ .Params.description }}
         </div>
-        {{end}}
+        {{ end }}
     </header>
     <div class="good--list">
         {{ range .Params.faves }}
         <div class="good--item">
             <div class="img-spacer">
-                <img src="{{ .cover }}" alt="{{ .title }}">
+                <img src="{{ .cover }}" alt="{{ .title }}" loading="lazy">
             </div>
             <div class="good--name">
                 <div class="brand">{{ .brand }} · {{ .cat }}</div>
@@ -22,7 +22,7 @@
         </div>
         {{ end }}
     </div>
-    <div class="graph u-marginBottom30">
+    <div class="hGraph u-marginBottom30">
         {{ .Content }}
     </div>
 </div>

@@ -1,6 +1,7 @@
 .hGraph {
     color: var(--hera-text-color);
-    word-break: break-all;
+    overflow-wrap: break-word;
+    word-break: normal;
     padding-top: 5px;
 
     table {
@@ -14,16 +15,16 @@
 
         thead {
             tr {
-                background-color: #f5f5f5;
+                background-color: var(--hera-background-gray);
             }
         }
 
         tr {
-            background-color: #fff;
+            background-color: var(--hera-background-white);
 
             &:hover {
                 & > td {
-                    background-color: #f5f5f5;
+                    background-color: var(--hera-background-gray);
                     background-clip: padding-box;
                 }
             }
@@ -53,8 +54,8 @@
     }
 
     pre {
-        word-break: break-all;
-        white-space: break-spaces;
+        word-break: normal;
+        white-space: pre;
         background-color: var(--hera-background-gray);
         padding: 10px 15px;
         border-radius: 5px;
@@ -80,7 +81,7 @@
         color: var(--hera-text-light);
         border-color: var(--hera-border-color-light);
         margin-left: -3.5%;
-        border-left: 3px solid #000;
+        border-left: 3px solid var(--hera-main-color);
         margin-bottom: 35px;
         padding: 10px 30px;
 

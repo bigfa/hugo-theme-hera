@@ -1,13 +1,28 @@
-{{$URL := .Get 0}}
-{{ with .Site.GetPage $URL }}
+{{- $URL := .Get 0 -}}
+{{- with .Site.GetPage $URL -}}
+{{- $page := . -}}
+{{- $coverUrl := "" -}}
+{{- if .Params.cover -}}
+    {{- with .Resources.Get .Params.cover -}}
+        {{- if eq .MediaType.SubType "svg" -}}
+            {{- $coverUrl = .RelPermalink -}}
+        {{- else -}}
+            {{- with .Fill "240x240 Center" -}}
+                {{- $coverUrl = .RelPermalink -}}
+            {{- end -}}
+        {{- end -}}
+    {{- else -}}
+        {{- $coverUrl = $page.Params.cover | safeURL -}}
+    {{- end -}}
+{{- end -}}
 <div class="hMixtapeEmbed">
-    <a href="{{ .Permalink }}" target="_blank" class="mixtapeContent" title="{{ .Title }}">
+    <a href="{{ .Permalink }}" target="_blank" rel="noopener noreferrer" class="mixtapeContent" title="{{ .Title }}">
         <span class="markup--strong markup--mixtapeEmbed-strong">{{ .Title }}</span>
         <em class="markup--em markup--mixtapeEmbed-em">{{ .Summary | plainify | truncate 60 }}</em>
     </a>
-    {{ if .Params.cover }}
-    <a href="{{ .Permalink }}" target="_blank" class="mixtapeImage" title="{{ .Title }}"
-        style="background-image:url('{{ .Params.cover }}')"></a>
-    {{ end }}
+    {{- with $coverUrl }}
+    <a href="{{ $page.Permalink }}" target="_blank" rel="noopener noreferrer" class="mixtapeImage" title="{{ $page.Title }}"
+        aria-label="{{ $page.Title }}" style="background-image:url('{{ . }}')"></a>
+    {{- end }}
 </div>
-{{ end }}
+{{- end -}}

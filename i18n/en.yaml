@@ -1,0 +1,157 @@
+toggleMenu:
+    other: Toggle Menu
+
+darkMode:
+    other: Dark Mode
+
+copyRight:
+    other: Copyright
+
+translations:
+    other: Translations
+
+postsOlder:
+    other: Older Posts
+
+postsNewer:
+    other: Newer Posts
+
+article:
+    back:
+        other: Back
+
+    tableOfContents:
+        other: TOC
+
+    relatedContent:
+        other: Related Content
+
+    lastUpdatedOn:
+        other: Last updated on
+
+    readingTime:
+        one: "{{ .Count }} min read"
+        other: "{{ .Count }} mins read"
+
+    views:
+        other: " views"
+
+    nocomment:
+        other: "No comments yet"
+
+    stickyPost:
+        other: "Sticky"
+
+    previous:
+        other: "Previous"
+
+    next:
+        other: "Next"
+
+search:
+    placeholder:
+        other: "Type and press Enter to search"
+
+    submit:
+        other: "Submit"
+
+    toggle:
+        other: "Toggle search"
+
+    empty:
+        other: "No results found. Please check your spelling or try another keyword."
+
+    notConfigured:
+        other: "Search is not configured yet."
+
+comment:
+    replyTitle:
+        other: "Leave a Reply"
+
+    cancelReply:
+        other: "Cancel reply"
+
+    emailNotes:
+        other: "Your email address will not be published."
+
+    requiredFields:
+        other: "Required fields are marked *"
+
+    author:
+        other: "Name"
+
+    email:
+        other: "Email"
+
+    website:
+        other: "Website"
+
+    content:
+        other: "Comment"
+
+    submit:
+        other: "Post Comment"
+
+    older:
+        other: "Older Comments"
+
+    newer:
+        other: "Newer Comments"
+
+    success:
+        other: "Comment submitted successfully"
+
+    error:
+        other: "Failed to submit comment, please try again later"
+
+    validationError:
+        other: "Please fill in all required fields"
+
+    reply:
+        other: "Reply"
+
+action:
+    likePost:
+        other: "Like this post"
+
+    alreadyLiked:
+        other: "You have already liked this post"
+
+    likedSuccess:
+        other: "Thanks for your like"
+
+db:
+    done:
+        other: "Done"
+
+    doing:
+        other: "Doing"
+
+    mark:
+        other: "Wishlist"
+
+    marked:
+        other: "Marked"
+
+theme:
+    dark:
+        other: "Dark theme"
+
+    light:
+        other: "Light theme"
+
+    auto:
+        other: "System theme"
+
+    backToTop:
+        other: "Back to top"
+
+notFound:
+    title:
+        other: "Page Not Found"
+
+    description:
+        other: "Sorry, the page you are looking for does not exist or has been moved."
+
+    backHome:
+        other: "Back to Home"

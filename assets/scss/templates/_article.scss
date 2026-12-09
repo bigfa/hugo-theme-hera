@@ -278,7 +278,7 @@
         margin-left: 30px;
         li a {
             text-decoration: underline;
-            &::hover {
+            &:hover {
                 color: var(--hera-hover-color);
             }
         }
@@ -337,7 +337,7 @@
 
     .markup--em {
         font-style: normal;
-        color: var(--farallon-text-gray);
+        color: var(--hera-text-gray);
         line-height: 1.5;
         max-height: 3em;
         overflow: hidden;

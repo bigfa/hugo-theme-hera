@@ -1,4 +1,4 @@
-import { farallonHelper } from "./utils";
+import { farallonHelper, normalizeBaseUrl } from "./utils";
 
 interface farallonActionsOptions {
     singleSelector?: string;
@@ -12,13 +12,14 @@ interface farallonActionsOptions {
 class farallonActions extends farallonHelper {
     singleSelector: string = ".hArticle";
     likeButtonSelctor: string = ".like-btn";
-    articleSelector: string = ".hArticle--item";
+    articleSelector: string = ".hBlock--item, .hCard--item";
     viewSelector: string = ".article--views";
     actionDomain: string;
     text: string = "";
     likeButton: HTMLElement | null = null;
-    post_id: string;
+    post_id: string = "";
     is_single: boolean = false;
+    private likePending: boolean = false;
 
     constructor(config: farallonActionsOptions) {
         super();
@@ -27,18 +28,19 @@ class farallonActions extends farallonHelper {
             config.likeButtonSelctor ?? this.likeButtonSelctor;
         this.articleSelector = config.articleSelector ?? this.articleSelector;
         this.viewSelector = config.viewSelector ?? this.viewSelector;
-        this.actionDomain = config.actionDomain;
+        this.actionDomain = normalizeBaseUrl(config.actionDomain);
         this.text = config.text ?? this.text;
 
-        this.is_single = document.querySelector(this.singleSelector)
-            ? true
-            : false;
+        if (!this.actionDomain) return;
 
-        if (this.is_single) {
-            const postSingle = document.querySelector(
-                this.singleSelector
-            ) as HTMLElement;
-            this.post_id = postSingle.dataset.id ?? "";
+        const postSingle = document.querySelector(
+            this.singleSelector
+        ) as HTMLElement | null;
+        this.is_single = Boolean(postSingle);
+
+        if (this.is_single && postSingle) {
+            this.post_id = (postSingle.dataset.id ?? "").trim();
+            if (!this.post_id) return;
             this.initArticleLike();
             this.initArticleView();
         } else {
@@ -47,105 +49,157 @@ class farallonActions extends farallonHelper {
     }
 
     initArticleView() {
-        fetch(this.actionDomain + "post/" + this.post_id + "/view", {
-            method: "post",
-        }).then((res) => {
-            res.json().then((data) => {
-                (
-                    document.querySelector(this.viewSelector) as HTMLElement
-                ).innerText = data.views + this.text;
-            });
-        });
+        const viewEl = document.querySelector(
+            this.viewSelector
+        ) as HTMLElement | null;
+        if (!this.post_id || !viewEl) return;
+
+        fetch(
+            `${this.actionDomain}post/${encodeURIComponent(this.post_id)}/view`,
+            {
+                method: "POST",
+            }
+        )
+            .then((res) => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            })
+            .then((data) => {
+                if (data && data.views !== undefined) {
+                    viewEl.textContent = `${data.views}${this.text}`;
+                }
+            })
+            .catch(() => {});
     }
 
     initArticlesView() {
-        const articles: HTMLElement[] = Array.from(
-            document.querySelectorAll(this.articleSelector)
+        const articles = Array.from(
+            document.querySelectorAll<HTMLElement>(this.articleSelector)
+        ).filter(
+            (article) =>
+                Boolean(article.dataset.id?.trim()) &&
+                Boolean(article.querySelector(this.viewSelector))
         );
 
         if (articles.length === 0) return;
 
-        let ids: Array<String> = [];
-        articles.forEach((article: HTMLElement) => {
-            return ids.push(article.dataset.id!);
+        const uniqueIds = Array.from(
+            new Set(
+                articles
+                    .map((article) => article.dataset.id?.trim() ?? "")
+                    .filter(Boolean)
+            )
+        );
+        if (uniqueIds.length === 0) return;
+
+        const params = new URLSearchParams({
+            post_ids: uniqueIds.join(","),
         });
 
-        const idsString = ids.join(",");
-
-        fetch(this.actionDomain + "post/views?post_ids=" + idsString).then(
-            (res) => {
-                res.json().then((data) => {
-                    const result = data.results;
-                    articles.forEach((article: HTMLElement) => {
-                        if (!article.querySelector(this.viewSelector)) return;
-                        (
-                            article.querySelector(
-                                this.viewSelector
-                            ) as HTMLElement
-                        ).innerText =
-                            (result.find(
-                                (item: any) =>
-                                    item.post_id == article.dataset.id
-                            )
-                                ? result.find(
-                                      (item: any) =>
-                                          item.post_id == article.dataset.id
-                                  ).views
-                                : 0) + this.text;
-                    });
+        fetch(`${this.actionDomain}post/views?${params.toString()}`)
+            .then((res) => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            })
+            .then((data) => {
+                const results = Array.isArray(data?.results)
+                    ? data.results
+                    : [];
+                const viewsMap = new Map<string, number>();
+                results.forEach((item: { post_id?: unknown; views?: unknown }) => {
+                    if (item && item.post_id !== undefined) {
+                        viewsMap.set(
+                            String(item.post_id),
+                            Number(item.views) || 0
+                        );
+                    }
                 });
-            }
-        );
+
+                articles.forEach((article) => {
+                    const viewEl = article.querySelector<HTMLElement>(
+                        this.viewSelector
+                    );
+                    const id = article.dataset.id?.trim() ?? "";
+                    if (!viewEl || !id) return;
+                    const count = viewsMap.get(id) ?? 0;
+                    viewEl.textContent = `${count}${this.text}`;
+                });
+            })
+            .catch(() => {});
     }
 
     initArticleLike() {
-        this.likeButton = document.querySelector(this.likeButtonSelctor);
-        if (this.likeButton) {
-            fetch(this.actionDomain + "post/" + this.post_id + "/like").then(
-                (res) => {
-                    res.json().then((data) => {
-                        (
-                            this.likeButton!.querySelector(
-                                ".count"
-                            ) as HTMLElement
-                        ).innerText = data.likes;
-                    });
-                }
-            );
+        this.likeButton = document.querySelector<HTMLElement>(
+            this.likeButtonSelctor
+        );
+        if (!this.likeButton || !this.post_id) return;
 
-            this.likeButton.addEventListener("click", () => {
-                this.handleLike();
-            });
-            if (this.getCookie("like_" + this.post_id)) {
-                this.likeButton.classList.add("is-active");
-            }
+        fetch(
+            `${this.actionDomain}post/${encodeURIComponent(this.post_id)}/like`
+        )
+            .then((res) => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
+            })
+            .then((data) => {
+                const countEl =
+                    this.likeButton?.querySelector<HTMLElement>(".count");
+                if (countEl && data && data.likes !== undefined) {
+                    countEl.textContent = String(data.likes);
+                }
+            })
+            .catch(() => {});
+
+        this.likeButton.addEventListener("click", () => {
+            this.handleLike();
+        });
+        if (this.getCookie("like_" + this.post_id)) {
+            this.likeButton.classList.add("is-active");
+            this.likeButton.setAttribute("aria-pressed", "true");
         }
     }
 
     handleLike() {
+        const i18n = window.heraI18n?.action;
         if (this.getCookie("like_" + this.post_id)) {
-            return this.showNotice("You have already liked this post");
+            return this.showNotice(
+                i18n?.alreadyLiked || "You have already liked this post"
+            );
         }
-        if (this.likeButton) {
-            const url = this.actionDomain + "post/" + this.post_id + "/like";
-            fetch(url, {
-                method: "post",
+        if (!this.likeButton || this.likePending || !this.post_id) return;
+
+        this.likePending = true;
+        const url = `${this.actionDomain}post/${encodeURIComponent(
+            this.post_id
+        )}/like`;
+        fetch(url, {
+            method: "POST",
+        })
+            .then((res) => {
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res.json();
             })
-                .then((response) => {
-                    return response.json();
-                })
-                .then((data) => {
-                    this.showNotice("Thanks for your like");
-                    const countElement = this.likeButton?.querySelector(
-                        ".count"
-                    ) as HTMLElement;
-                    if (countElement) {
-                        countElement.innerText = data.likes;
-                    }
-                    this.setCookie("like_" + this.post_id, "1", 1);
-                });
-            this.likeButton?.classList.add("is-active");
-        }
+            .then((data) => {
+                this.showNotice(i18n?.likedSuccess || "Thanks for your like");
+                const countEl =
+                    this.likeButton?.querySelector<HTMLElement>(".count");
+                if (countEl && data && data.likes !== undefined) {
+                    countEl.textContent = String(data.likes);
+                }
+                this.setCookie("like_" + this.post_id, "1", 1);
+                this.likeButton?.classList.add("is-active");
+                this.likeButton?.setAttribute("aria-pressed", "true");
+            })
+            .catch(() => {
+                this.showNotice(
+                    window.heraI18n?.comment?.error ||
+                        "Request failed, please try again later",
+                    "error"
+                );
+            })
+            .finally(() => {
+                this.likePending = false;
+            });
     }
 }
 

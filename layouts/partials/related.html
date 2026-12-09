@@ -4,24 +4,31 @@
     <h3 class="hRelated--heroTitle">{{ i18n "article.relatedContent" }}</h3>
     <div class="hRelated--list">
         {{ range . }}
+        {{- $page := . -}}
         <div class="hRelated--item">
             <a class="hRelated--image" href="{{ .RelPermalink }}" aria-label="{{ .Title }}">
                 {{ if .Params.cover }}
-                {{ with .Resources.Get .Params.cover }}
-                {{ with .Fill "808x404 Center" }}
-                <img src="{{ .RelPermalink }}" alt="{{ .Title }}" class="cover">
-                {{ end }}
-                {{ end }}
+                {{- with .Resources.Get .Params.cover -}}
+                    {{- if eq .MediaType.SubType "svg" -}}
+                    <img src="{{ .RelPermalink }}" alt="{{ $page.Title }}" class="cover" loading="lazy">
+                    {{- else -}}
+                    {{- with .Fill "808x404 Center" -}}
+                    <img src="{{ .RelPermalink }}" alt="{{ $page.Title }}" class="cover" loading="lazy">
+                    {{- end -}}
+                    {{- end -}}
+                {{- else -}}
+                <img src="{{ $page.Params.cover | safeURL }}" alt="{{ $page.Title }}" class="cover" loading="lazy">
+                {{- end -}}
                 {{ else if .Content }}
-                {{ $urls := findRE "<img src=\"[^\"|\\\"]*\"" .Content }} {{ if $urls }} {{ $url :=index ($urls) 0 }} {{
-                    $url :=(strings.TrimPrefix "<img src=\"" $url) }}
-        {{ $url := strings.TrimRight " \"" $url }}<img src="{{ $url }}" class="cover" itemprop="image"
-                    alt="{{ .Title }}" />
-                {{ end }}
+                {{- $matches := findRESubmatch `<img[^>]+src="([^"]+)"` .Content 1 -}}
+                {{- with $matches -}}
+                    {{- $url := index (index . 0) 1 -}}
+                <img src="{{ $url | safeURL }}" class="cover" itemprop="image" alt="{{ $page.Title }}" loading="lazy" />
+                {{- end -}}
                 {{ end }}
             </a>
             <div class="hRelated--title">
-                <a href="{{ .RelPermalink }}" aria-label="{{ .Title }}">{{ .Title }} </a>
+                <a href="{{ .RelPermalink }}" aria-label="{{ .Title }}">{{ .Title }}</a>
             </div>
             <div class="hRelated--meta">
                 {{ partial "time.html" . }}

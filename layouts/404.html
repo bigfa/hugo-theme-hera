@@ -1,9 +1,14 @@
-{{ define "main"}}
+{{ define "main" }}
 <div class="articleContainer">
-    <article class="hArticle">
-        <header>
-            <h2 class="post--headline">404</h2>
+    <div class="hNotFound">
+        <header class="hArticle--header">
+            <h1 class="hArticle--headline">404</h1>
+            <div class="hArticle--subline">{{ i18n "notFound.title" }}</div>
         </header>
-    </article>
+        <p class="hNotFound--desc">{{ i18n "notFound.description" }}</p>
+        <div class="back">
+            <a href="{{ site.Home.RelPermalink }}">{{ i18n "notFound.backHome" }}</a>
+        </div>
+    </div>
 </div>
 {{ end }}

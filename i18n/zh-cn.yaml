@@ -53,3 +53,104 @@ search:
 
     submit:
         other: "提交"
+
+    toggle:
+        other: "切换搜索"
+
+    empty:
+        other: "未找到相关内容，请尝试其他关键词。"
+
+    notConfigured:
+        other: "搜索服务尚未配置。"
+
+comment:
+    replyTitle:
+        other: "发表回复"
+
+    cancelReply:
+        other: "取消回复"
+
+    emailNotes:
+        other: "您的电子邮箱地址不会被公开。"
+
+    requiredFields:
+        other: "必填项已用 * 标注"
+
+    author:
+        other: "显示名称"
+
+    email:
+        other: "电子邮箱地址"
+
+    website:
+        other: "网站地址"
+
+    content:
+        other: "评论"
+
+    submit:
+        other: "发表评论"
+
+    older:
+        other: "更早评论"
+
+    newer:
+        other: "较新评论"
+
+    success:
+        other: "评论成功"
+
+    error:
+        other: "提交失败，请稍后再试"
+
+    validationError:
+        other: "请填写所有必填项"
+
+    reply:
+        other: "回复"
+
+action:
+    likePost:
+        other: "点赞这篇文章"
+
+    alreadyLiked:
+        other: "你已经点过赞了"
+
+    likedSuccess:
+        other: "感谢点赞"
+
+db:
+    done:
+        other: "已看"
+
+    doing:
+        other: "在看"
+
+    mark:
+        other: "想看"
+
+    marked:
+        other: "标记于"
+
+theme:
+    dark:
+        other: "暗色模式"
+
+    light:
+        other: "浅色模式"
+
+    auto:
+        other: "跟随系统"
+
+    backToTop:
+        other: "返回顶部"
+
+notFound:
+    title:
+        other: "页面未找到"
+
+    description:
+        other: "抱歉，您访问的页面不存在或已被移除。"
+
+    backHome:
+        other: "返回首页"

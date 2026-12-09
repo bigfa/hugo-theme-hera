@@ -10,6 +10,9 @@
 
     .page-numbers,
     .post-page-numbers {
+        background-color: transparent;
+        padding: 0;
+        cursor: pointer;
         color: var(--hera-text-gray);
         margin: 0 5px;
         height: 32px;
@@ -17,11 +20,15 @@
         border-radius: 100%;
         border: 1px solid var(--hera-border-color);
         text-align: center;
-        line-height: 32px;
+        line-height: 30px;
         font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
 
         &.dots {
             border: 0;
+            cursor: default;
             &:hover {
                 background-color: transparent;
                 color: var(--hera-text-gray);
@@ -30,9 +37,9 @@
 
         &.current,
         &:hover {
-            color: #fff;
-            background-color: #000;
-            border-color: #000;
+            color: var(--hera-background-white);
+            background-color: var(--hera-text-color);
+            border-color: var(--hera-text-color);
         }
     }
 

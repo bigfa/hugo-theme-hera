@@ -1,14 +1,24 @@
 {{ define "main" }}
 
 <div class="articleContainer">
+    {{ if .Title }}
+    <header class="hArticle--header">
+        <h1 class="hArticle--headline">{{ .Title }}</h1>
+        {{ if .Params.description }}
+        <div class="hArticle--subline">
+            {{ .Params.description }}
+        </div>
+        {{ end }}
+    </header>
+    {{ end }}
     <div class="page--archive">
-        {{- $pages := where site.RegularPages "Type" "in" site.Params.mainSections }}
+        {{- $pages := where site.RegularPages "Type" "in" site.MainSections }}
         {{ range $pages.ByPublishDate.Reverse.GroupByDate "2006" }}
         <h2 class="archive--title__year">{{ .Key }}</h2>
         {{ range .Pages.ByPublishDate.Reverse.GroupByDate "January" }}
         <h3 class="archive--title__month">{{ .Key }}</h3>
         <ul class="archive--list">
-            {{ range (.Pages ) }}
+            {{ range .Pages }}
             <li class="archive--item">
                 <div class="archive--title">
                     <a href="{{ .RelPermalink }}">
@@ -18,7 +28,7 @@
                 <div class="archive--meta">
                     {{ partial "time.html" . }}
                     <span class="sep"></span>
-                    {{ printf "%d 分钟阅读" .ReadingTime }}
+                    {{ T "article.readingTime" .ReadingTime }}
                 </div>
             </li>
             {{ end }}
